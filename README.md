@@ -12,12 +12,12 @@ As of November 2026: a single flat network, with no managed switch, firewall or 
 
 ![Current physical topology](docs/diagrams/current-physical.drawio.svg)
 
-| Component   | Details                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| Hypervisor  | Proxmox VE on a repurposed desktop                                                          |
-| Lab VMs     | 2× RHEL 9.6 (`servera`, `serverb`), installed from the RHEL ISO, snapshot-based resets |
-| Workstation | Fedora laptop                                                                               |
-| Purpose     | RHCSA practice                                                                              |
+| Component   | Details                                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Hypervisor  | Proxmox VE on a repurposed desktop                                                                                                 |
+| Lab VMs     | 2× RHEL 9.9 (`servera`, `serverb`), built from RHEL cloud images with Terraform; reset via `plan` / `apply` / `destroy` |
+| Workstation | Fedora laptop                                                                                                                      |
+| Purpose     | RHCSA practice                                                                                                                     |
 
 ---
 
@@ -83,8 +83,8 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 
 ## Changelog
 
-| Date    | Change                                                     |
-| ------- | ---------------------------------------------------------- |
-| 2026-11 | Repurposed desktop set up as a Proxmox VE host             |
-| 2026-11 | RHEL 9.6 VMs (`servera`, `serverb`) for RHCSA practice |
-| 2026-11 | Repository created: roadmap and architecture               |
+| Date    | Change                                                      |
+| ------- | ----------------------------------------------------------- |
+| 2026-11 | Repurposed desktop set up as a Proxmox VE host              |
+| 2026-11 | RHEL 9.9 VMs (`servera`, `serverb`) for RHCSA practice |
+| 2026-11 | Repository created: roadmap and architecture                |
