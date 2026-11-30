@@ -8,7 +8,7 @@ _Last updated: 2026-11-30_
 | -------------------- | ----------------------------------------------------------------------- |
 | **Role**       | Single-node Proxmox VE lab host                                         |
 | **Hypervisor** | Proxmox VE 9.2 on Debian 13 "trixie", kernel 7.0                        |
-| **Boot mode**  | Legacy BIOS (the firmware does not boot the installer USB in UEFI mode) |
+| **Boot mode**  | Legacy BIOS|
 
 ## Hardware
 
