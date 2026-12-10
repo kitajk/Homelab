@@ -66,7 +66,7 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 
 **4. Automation**
 
-- [ ] VMs provisioned with Terraform (Proxmox provider + cloud-init)
+- [x] VMs provisioned with Terraform (Proxmox provider + cloud-init)
 - [ ] Configuration managed with Ansible roles
 - [ ] Services run as Podman containers managed by systemd (Quadlet)
 
@@ -88,3 +88,5 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 | 2026-11 | Repurposed desktop set up as a Proxmox VE host              |
 | 2026-11 | RHEL 9.9 VMs (`servera`, `serverb`) for RHCSA practice |
 | 2026-11 | Repository created: roadmap and architecture                |
+| 2026-11 | Proxmox host hardware documented in `hardware.md`           |
+| 2026-12 | Lab VMs defined in Terraform (`terraform/proxmox-lab/`)     |
