@@ -6,11 +6,25 @@ env.txt
 id_*
 secrets/
 
-.terraform/
+# Terraform (.terraform.lock.hcl is intentionally committed)
+**/.terraform/
+.terraform.tfstate.lock.info
 *.tfstate
 *.tfstate.*
+**/backup/
 *.tfvars
+*.tfvars.json
+!*.tfvars.example
+*.tfplan
+tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
 crash.log
+crash.*.log
 .terraform.lock.hcl.bak
 
 *.retry

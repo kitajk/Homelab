@@ -1,0 +1,116 @@
+#!/bin/bash
+# Post-clone provisioning for an RHCSA lab VM (rendered by Terraform, run as root).
+# Makes a RHEL cloud image behave like a regular DVD install. Safe to re-run.
+set -euo pipefail
+
+echo "==> Waiting for cloud-init to finish first boot"
+timeout 600 cloud-init status --wait >/dev/null 2>&1 || echo "WARNING: cloud-init did not finish cleanly: $(cloud-init status 2>&1 | tr '\n' ' ')"
+
+# --- 1. Documentation: cloud images set tsflags=nodocs, which strips man pages ---
+echo "==> Enabling documentation install (removing tsflags=nodocs)"
+sed -i '/^[[:space:]]*tsflags[[:space:]]*=.*nodocs/d' /etc/dnf/dnf.conf
+
+# --- 2. Temporary repository from the DVD ---
+# Nothing is persisted: configuring repositories is one of the exam tasks.
+MNT=$(mktemp -d /run/lab-iso.XXXX)
+cleanup() { umount "$MNT" 2>/dev/null || true; rmdir "$MNT" 2>/dev/null || true; }
+trap cleanup EXIT
+
+ISO_DEV=""
+# Find the DVD by content rather than by device name.
+for dev in $(blkid -o device -t TYPE=iso9660 2>/dev/null); do
+  [ "$(blkid -o value -s LABEL "$dev")" = "cidata" ] && continue
+  if mount -o ro "$dev" "$MNT" 2>/dev/null; then
+    if [ -d "$MNT/BaseOS" ] && [ -d "$MNT/AppStream" ]; then ISO_DEV=$dev; break; fi
+    umount "$MNT"
+  fi
+done
+[ -n "$ISO_DEV" ] || { echo "ERROR: RHEL DVD (BaseOS/AppStream) not found" >&2; exit 1; }
+echo "==> DVD mounted temporarily from $ISO_DEV"
+
+KEY=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release
+# Not quiet: the reinstall below runs for minutes and should show progress.
+DNF=(dnf -y --disablerepo='*'
+  --repofrompath="lab-baseos,file://$MNT/BaseOS"
+  --repofrompath="lab-appstream,file://$MNT/AppStream"
+  --enablerepo='lab-*'
+  --setopt=lab-baseos.gpgcheck=1 --setopt=lab-baseos.gpgkey=$KEY
+  --setopt=lab-appstream.gpgcheck=1 --setopt=lab-appstream.gpgkey=$KEY)
+
+# --- 3. Base packages ---
+echo "==> Installing: ${packages}"
+"$${DNF[@]}" install ${packages}
+
+# --- 4. Restore man pages for packages installed with nodocs ---
+# A marker file keeps re-runs from reinstalling everything again.
+if [ ! -e /var/lib/lab-docs-reinstalled ]; then
+  echo "==> Reinstalling packages to restore man pages (takes a while)"
+  "$${DNF[@]}" reinstall '*' || echo "WARNING: some installed versions are not on the DVD, skipped"
+  touch /var/lib/lab-docs-reinstalled
+fi
+mandb -q || true
+
+# --- 5. Services ---
+systemctl enable --now firewalld
+
+# --- 6. Hide the cloud-init drive (/dev/sr0, label "cidata"); the DVD on sr1 stays ---
+# The drive must stay attached in Proxmox (Terraform would re-add it), so it is
+# detached from the kernel via sysfs. That lasts until reboot, hence a boot-time unit.
+# Matched by label, not by name, since device names are not guaranteed.
+cat > /usr/local/sbin/lab-hide-cidata <<'EOF'
+#!/bin/bash
+# Detach every cloud-init (cidata) drive from the kernel.
+for dev in $(blkid -o device -t LABEL=cidata 2>/dev/null); do
+  name=$(basename "$dev")
+  [ -w "/sys/block/$name/device/delete" ] && echo 1 > "/sys/block/$name/device/delete"
+done
+exit 0
+EOF
+chmod 755 /usr/local/sbin/lab-hide-cidata
+
+cat > /etc/systemd/system/lab-hide-cidata.service <<'EOF'
+[Unit]
+Description=Hide the cloud-init (cidata) drive
+After=systemd-udev-settle.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lab-hide-cidata
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# --- 7. Accounts, sudo and sshd as configured by Anaconda, not by the cloud image ---
+echo "==> Configuring passwords, sudo and sshd"
+chpasswd <<'EOF'
+root:${root_password}
+${user}:${user_password}
+EOF
+usermod -aG wheel ${user}
+
+# Cloud images disable password authentication; stock RHEL allows it.
+rm -f /etc/ssh/sshd_config.d/50-cloud-init.conf
+sed -i '/^[[:space:]]*PasswordAuthentication[[:space:]]\+no/d' /etc/ssh/sshd_config
+%{ if root_ssh_password_login ~}
+# The exact drop-in Anaconda writes for "Allow root SSH login with password".
+echo "PermitRootLogin yes" > /etc/ssh/sshd_config.d/01-permitrootlogin.conf
+%{ else ~}
+rm -f /etc/ssh/sshd_config.d/01-permitrootlogin.conf
+%{ endif ~}
+# cloud-init installs a "Please login as the user..." stub key for root; a DVD install has none.
+grep -qs 'Please login as' /root/.ssh/authorized_keys && rm -f /root/.ssh/authorized_keys
+sshd -t && systemctl restart sshd
+
+# cloud-init is done. Disable it so later boots neither look for the (hidden)
+# datasource nor overwrite exercise changes such as hostname or network settings.
+touch /etc/cloud/cloud-init.disabled
+
+systemctl daemon-reload
+systemctl enable --now lab-hide-cidata.service
+
+# Last step, as this run may depend on the NOPASSWD rule. From now on sudo asks for
+# the user's password via the wheel group, as on a fresh RHEL install.
+rm -f /etc/sudoers.d/90-cloud-init-users
+
+echo "==> Done"
