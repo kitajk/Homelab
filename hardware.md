@@ -1,6 +1,6 @@
 # Proxmox host: hardware
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-22_
 
 ## Overview
 
@@ -16,7 +16,7 @@ _Last updated: 2026-11-30_
 | ---------------------------- | --------------------------------------------------------------------------------------- |
 | **CPU**                | Intel Core i7-6700, 4 cores / 8 threads, 3.4 GHz (turbo 4.0 GHz), 8 MB L3, VT-x         |
 | **Memory**             | 32 GB DDR4 non-ECC (4 × 8 GB), 2133 MT/s                                               |
-| **Storage**            | 2 × ~1 TB SATA SSD                                                                     |
+| **Storage**            | 1 × 1 TB SATA SSD (Proxmox VE only); 2 × 2 TB WD Red HDD (ZFS mirror, VM disks)        |
 | **Storage controller** | Intel H170 SATA AHCI, 6 ports, SATA 6 Gb/s                                              |
 | **Network**            | 1 × 1 GbE Intel I219-LM (onboard, in use); 802.11ac Wi-Fi (M.2, not used)              |
 | **GPU**                | NVIDIA GeForce GTX 1060 6 GB (not used by the host); Intel HD Graphics 530 (integrated) |
