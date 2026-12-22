@@ -6,48 +6,46 @@ A self-built lab for learning Linux and infrastructure engineering, documented a
 
 I am a student working toward a junior Linux / infrastructure role. I am a Red Hat Certified System Administrator (RHCSA), certified in December 2026 ([verify on Credly](https://www.credly.com/badges/34196d0a-6667-4ee7-9591-856488941db8/public_url)). My current focus is preparing for the RHCE exam while moving the lab step by step toward its target architecture. I grow the lab in my spare time between studies.
 
-## Current state
+## Architecture
 
-As of December 2026: a single flat network, with no managed switch, firewall or VLANs yet.
+The diagram shows the target architecture, which I build step by step (see [Roadmap](#roadmap)). A green check marks what is already in place; blue arrows mark what is planned or in progress. I update the marks as the work gets done.
 
-![Current physical topology](docs/diagrams/current-physical.drawio.svg)
+![Homelab target architecture with build status](docs/diagrams/homelab.png)
+
+As of December 2026 the lab still runs on a single flat network, with no managed switch, firewall or VLANs yet. What runs today:
 
 | Component   | Details                                                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Hypervisor  | Proxmox VE on a repurposed desktop                                                                                                 |
-| Storage     | VM disks on an HDD ZFS mirror; tested by unplugging one disk while the VMs were running                                            |
+| Backup node | Second Proxmox VE host, no VMs yet                                                                                                 |
+| Storage     | VM disks on an HDD ZFS mirror                                                                                                      |
 | Lab VMs     | 2× RHEL 9.9 (`servera`, `serverb`), built from RHEL cloud images with Terraform; reset via `plan` / `apply` / `destroy` |
 | Workstation | Fedora laptop                                                                                                                      |
 | Purpose     | RHCE practice                                                                                                                      |
 
----
+Planned networks:
 
-## Target architecture
-
-Planned, not built yet. Built step by step during the journey (see [Roadmap](#roadmap)).
-
-![Target architecture (planned)](docs/diagrams/target-physical.drawio.svg)
-
-| Network    | VLAN | Subnet         | Purpose                              |
-| ---------- | ---- | -------------- | ------------------------------------ |
-| Home       | –   | 192.168.0.0/24 | Uplink, OPNsense WAN                 |
-| Management | 10   | 10.10.10.0/24  | Proxmox, switch, firewall management |
-| Servers    | 20   | 10.10.20.0/24  | Lab services: DNS, monitoring, apps  |
-| Kubernetes | 30   | 10.10.30.0/24  | Kubernetes / OpenShift cluster       |
+| Network         | VLAN | Subnet         | Purpose                                               |
+| --------------- | ---- | -------------- | ----------------------------------------------------- |
+| Home            | –   | 192.168.0.0/24 | Uplink, OPNsense WAN, Proxmox and switch management   |
+| Windows Servers | 10   | 10.10.10.0/24  | Domain controller, DNS, Windows 11 test workstation   |
+| Services        | 20   | 10.10.20.0/24  | Lab services: Zabbix, Gitea, Grafana, Nextcloud       |
+| Red Hat lab     | 30   | 10.10.30.0/24  | Ansible controller and RHEL servers for RHCE practice |
+| Backup          | 50   | 10.10.50.0/24  | Proxmox Backup Server, Veeam B&R                      |
 
 ---
 
 ## Roadmap
 
-| # | Stage                                                          | Status         | Started  | Completed |
-| - | -------------------------------------------------------------- | -------------- | -------- | --------- |
-| 0 | Proxmox                                                        | ✅ Done        | 2026-11  | 2026-11   |
-| 1 | RHCSA (EX200)                                                  | ✅ Done        | 2026-11  | 2026-12   |
-| 2 | Network and Proxmox redesign                                   | 🔄 In progress | 2026-12  | –        |
-| 3 | RHCE (EX294) and automation: Ansible, Podman, Terraform basics | 🔄 In progress | 2026-12  | –        |
-| 4 | Microsoft Azure Fundamentals (AZ-900)                          | ⏳ Planned     | –       | –        |
-| 5 | HashiCorp Terraform Associate                                  | ⏳ Planned     | –       | –        |
-| 6 | Kubernetes / OpenShift *(scope may change)*                  | ⏳ Planned     | –       | –        |
+| # | Stage                                                          | Status         | Started | Completed |
+| - | -------------------------------------------------------------- | -------------- | ------- | --------- |
+| 0 | Proxmox                                                        | ✅ Done        | 2026-11 | 2026-11   |
+| 1 | RHCSA (EX200)                                                  | ✅ Done        | 2026-11 | 2026-12   |
+| 2 | Network and Proxmox redesign                                   | 🔄 In progress | 2026-12 | –        |
+| 3 | RHCE (EX294) and automation: Ansible, Podman, Terraform basics | 🔄 In progress | 2026-12 | –        |
+| 4 | Microsoft Azure Fundamentals (AZ-900)                          | ⏳ Planned     | –      | –        |
+| 5 | HashiCorp Terraform Associate                                  | ⏳ Planned     | –      | –        |
+| 6 | Kubernetes / OpenShift *(scope may change)*                  | ⏳ Planned     | –      | –        |
 
 <details>
 <summary><b>Stage details</b></summary>
@@ -59,18 +57,20 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 
 **2. Network and Proxmox redesign**
 
-- [ ] Managed switch with VLAN trunk to the main node
+- [ ] Managed switch with VLAN trunks to both Proxmox nodes
 - [ ] OPNsense as gateway and firewall; all VM traffic filtered by policy
-- [ ] Internal DNS (Technitium)
-- [ ] Monitoring (Zabbix)
+- [ ] Windows Server domain controller with internal DNS (VLAN 10)
+- [ ] Monitoring (Zabbix, Grafana)
+- [ ] Self-hosted services (Gitea, Nextcloud)
 - [X] HDD ZFS mirror on the main node
-- [ ] Separate backup node running Proxmox VE
-- [ ] Backups (Proxmox Backup Server, Veeam B&R)
+- [X] Separate backup node running Proxmox VE
+- [ ] Backups in VLAN 50 (Proxmox Backup Server, Veeam B&R)
 
 **3. RHCE (EX294) and automation**
 
 - [ ] RHCE exam passed
 - [X] VMs provisioned with Terraform (Proxmox provider + cloud-init)
+- [ ] Red Hat lab in VLAN 30: Ansible controller and four RHEL servers
 - [ ] Configuration managed with Ansible roles
 - [ ] Services run as Podman containers managed by systemd (Quadlet)
 
@@ -78,7 +78,7 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 
 - [ ] AZ-900 passed
 - [ ] Entire lab defined as code; Terraform Associate passed
-- [ ] Vanilla Kubernetes cluster in VLAN 30
+- [ ] Vanilla Kubernetes cluster
 - [ ] OpenShift fundamentals
 
 </details>
@@ -87,12 +87,13 @@ Planned, not built yet. Built step by step during the journey (see [Roadmap](#ro
 
 ## Changelog
 
-| Date    | Change                                                      |
-| ------- | ----------------------------------------------------------- |
-| 2026-11 | Repurposed desktop set up as a Proxmox VE host              |
-| 2026-11 | RHEL 9.9 VMs (`servera`, `serverb`) for RHCSA practice |
-| 2026-11 | Repository created: roadmap and architecture                |
-| 2026-11 | Proxmox host hardware documented in `hardware.md`         |
-| 2026-12 | Lab VMs defined in Terraform (`terraform/proxmox-lab/`)   |
-| 2026-12 | RHCSA (EX200) exam passed                                   |
+| Date    | Change                                                                          |
+| ------- | ------------------------------------------------------------------------------- |
+| 2026-11 | Repurposed desktop set up as a Proxmox VE host                                  |
+| 2026-11 | RHEL 9.9 VMs (`servera`, `serverb`) for RHCSA practice                     |
+| 2026-11 | Repository created: roadmap and architecture                                    |
+| 2026-11 | Proxmox host hardware documented in `hardware.md`                             |
+| 2026-12 | Lab VMs defined in Terraform (`terraform/proxmox-lab/`)                       |
+| 2026-12 | RHCSA (EX200) exam passed                                                       |
 | 2026-12 | VM disks moved to an HDD ZFS mirror; live disk removal tested, VMs kept running |
+| 2026-12 | Second Proxmox VE host set up as the backup node                                |
