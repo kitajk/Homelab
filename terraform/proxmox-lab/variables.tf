@@ -53,6 +53,11 @@ variable "ssh_public_keys" {
   type        = list(string)
 }
 
+variable "ssh_private_key_file" {
+  description = "Path to the private key matching ssh_public_keys, used by the provisioner"
+  type        = string
+}
+
 variable "vm_password" {
   description = "Password for vm_user"
   type        = string

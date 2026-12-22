@@ -9,6 +9,7 @@
 #   export PROXMOX_VE_API_TOKEN='root@pam!terraform=<token-uuid>'
 #   export PROXMOX_VE_INSECURE=true   # Proxmox ships a self-signed certificate
 #   export TF_VAR_ssh_public_keys='["ssh-ed25519 AAAA... user@host"]'
+#   export TF_VAR_ssh_private_key_file="$HOME/.ssh/<private-key>"
 
 resource "proxmox_virtual_environment_vm" "lab" {
   for_each  = var.vms
@@ -69,6 +70,14 @@ resource "proxmox_virtual_environment_vm" "lab" {
     firewall = true
   }
 
+  # Second NIC for networking exercises (nmcli, teaming/bonding). Left without any
+  # address or connection profile inside the guest, see provision.sh.tftpl.
+  network_device {
+    bridge   = "vmbr0"
+    model    = "virtio"
+    firewall = true
+  }
+
   agent {
     enabled = false
   }
@@ -97,7 +106,9 @@ resource "proxmox_virtual_environment_vm" "lab" {
 
 # Turns a cloud image into something that looks like a DVD install: base packages,
 # man pages, passwords, sudo and sshd defaults as set by Anaconda.
-# Connects with a key from ssh-agent. Re-runs whenever the VM or the script changes.
+# Connects with the private key file, not ssh-agent: after a workstation reboot the agent
+# is socket-activated by the first apply, and a connection opened while it is still
+# starting fails every retry until the timeout. Re-runs whenever the VM or the script changes.
 resource "terraform_data" "provision" {
   for_each = var.vms
 
@@ -107,11 +118,12 @@ resource "terraform_data" "provision" {
   }
 
   connection {
-    type    = "ssh"
-    host    = each.value.ip
-    user    = var.vm_user
-    agent   = true
-    timeout = "10m"
+    type        = "ssh"
+    host        = each.value.ip
+    user        = var.vm_user
+    agent       = false
+    private_key = file(pathexpand(var.ssh_private_key_file))
+    timeout     = "10m"
   }
 
   # The rendered script contains passwords, so it goes to the 0700 home directory, not /tmp.

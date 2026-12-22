@@ -102,6 +102,56 @@ rm -f /etc/ssh/sshd_config.d/01-permitrootlogin.conf
 grep -qs 'Please login as' /root/.ssh/authorized_keys && rm -f /root/.ssh/authorized_keys
 sshd -t && systemctl restart sshd
 
+# --- 8. Boot loader: visible GRUB menu and kernel messages on the VGA console ---
+# The cloud image sends the console to ttyS0, so rd.break / emergency shells would
+# open on the serial port instead of noVNC. The exact arguments are read from the
+# boot entries rather than hard-coded.
+echo "==> Removing serial console from the kernel command line"
+for arg in $(grubby --info=ALL | sed -n 's/^args="\(.*\)"$/\1/p' | tr ' ' '\n' | grep '^console=ttyS' | sort -u); do
+  echo "    grubby --remove-args=$arg"
+  grubby --update-kernel=ALL --remove-args="$arg"
+done
+# Keep it from coming back with the next kernel update.
+sed -i -E '/^GRUB_CMDLINE_LINUX=/ s/[[:space:]]*console=ttyS[^[:space:]"]*//g' /etc/default/grub
+[ -f /etc/kernel/cmdline ] && sed -i -E 's/[[:space:]]*console=ttyS[^[:space:]]*//g' /etc/kernel/cmdline
+
+echo "==> GRUB menu: 5 s timeout, always shown"
+set_grub() {
+  if grep -q "^$1=" /etc/default/grub; then
+    sed -i "s/^$1=.*/$1=$2/" /etc/default/grub
+  else
+    echo "$1=$2" >> /etc/default/grub
+  fi
+}
+set_grub GRUB_TIMEOUT 5
+set_grub GRUB_TIMEOUT_STYLE menu
+grub2-editenv - unset menu_auto_hide
+grub2-mkconfig -o /boot/grub2/grub.cfg
+
+# --- 9. Second NIC: present, but without an address or connection profile ---
+# NetworkManager would otherwise create "Wired connection N" and get a DHCP lease.
+# Deleting that auto profile makes NM record the device in no-auto-default.state,
+# as it does on a regular install, so it is not recreated.
+# The primary NIC is the one with the static address from cloud-init; by now the second
+# NIC may already hold a DHCP lease and its own default route. awk reads all input
+# (no early exit), as a reader that quits first kills ip with SIGPIPE under pipefail.
+PRIMARY_DEV=$(ip -4 -o addr show scope global permanent | awk 'NR == 1 {print $2}')
+[ -n "$PRIMARY_DEV" ] || { echo "ERROR: no static IPv4 address, cannot tell the primary NIC" >&2; exit 1; }
+for dev in $(nmcli -g DEVICE,TYPE device status | awk -F: '$2 == "ethernet" {print $1}'); do
+  [ "$dev" = "$PRIMARY_DEV" ] && continue
+  mac=$(cat "/sys/class/net/$dev/address")
+  echo "==> Leaving $dev ($mac) unconfigured"
+  for uuid in $(nmcli -g UUID connection show); do
+    ifname=$(nmcli -g connection.interface-name connection show "$uuid" 2>/dev/null || true)
+    ifmac=$(nmcli -g 802-3-ethernet.mac-address connection show "$uuid" 2>/dev/null | tr -d '\\' | tr 'A-F' 'a-f' || true)
+    active=$(nmcli -g GENERAL.DEVICES connection show "$uuid" 2>/dev/null || true)
+    if [ "$ifname" = "$dev" ] || [ "$ifmac" = "$mac" ] || [ "$active" = "$dev" ]; then
+      echo "    deleting profile $(nmcli -g connection.id connection show "$uuid")"
+      nmcli connection delete "$uuid"
+    fi
+  done
+done
+
 # cloud-init is done. Disable it so later boots neither look for the (hidden)
 # datasource nor overwrite exercise changes such as hostname or network settings.
 touch /etc/cloud/cloud-init.disabled
