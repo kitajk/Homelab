@@ -12,7 +12,7 @@ The diagram shows the target architecture, which I build step by step (see [Road
 
 ![Homelab target architecture with build status](docs/diagrams/homelab.png)
 
-As of December 2026 the lab still runs on a single flat network, with no managed switch, firewall or VLANs yet. What runs today:
+As of December 2026 the lab is moving off a single flat network: an OPNsense VM and the first VLAN (30) are in place, but there is no managed switch yet. What runs today:
 
 | Component   | Details                                                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -97,3 +97,5 @@ Planned networks:
 | 2026-12 | RHCSA (EX200) exam passed                                                       |
 | 2026-12 | VM disks moved to an HDD ZFS mirror; live disk removal tested, VMs kept running |
 | 2026-12 | Second Proxmox VE host set up as the backup node                                |
+| 2026-12 | OPNsense firewall VM set up on Proxmox VE                                       |
+| 2026-12 | First VLAN created: VLAN 30 for the Red Hat machines used for Ansible practice  |
