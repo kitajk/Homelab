@@ -58,6 +58,8 @@ variable "ssh_private_key_file" {
   type        = string
 }
 
+# The default passwords below are publicly known training passwords,
+# meant only for an isolated practice lab. Never use them anywhere else.
 variable "vm_password" {
   description = "Password for vm_user"
   type        = string
