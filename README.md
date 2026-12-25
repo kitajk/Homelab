@@ -12,18 +12,23 @@ The diagram shows the target architecture, which I build step by step (see [Road
 
 ![Homelab target architecture with build status](docs/diagrams/homelab.png)
 
-As of December 2026 the lab is moving off a single flat network: an OPNsense VM and the first VLAN (30) are in place, but there is no managed switch yet. What runs today:
+As of December 2026 the lab is moving off a single flat network: an OPNsense VM and VLANs 10, 20 and 30 are in place, but there is no managed switch yet. Only VLAN 30 has machines in it so far. What runs today:
 
 | Component   | Details                                                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Hypervisor  | Proxmox VE on a repurposed desktop                                                                                                 |
 | Backup node | Second Proxmox VE host, no VMs yet                                                                                                 |
 | Storage     | VM disks on an HDD ZFS mirror                                                                                                      |
-| Lab VMs     | 2× RHEL 9.9 (`servera`, `serverb`), built from RHEL cloud images with Terraform; reset via `plan` / `apply` / `destroy` |
+| Lab VMs     | Ansible controller and four RHEL 9 nodes in VLAN 30, built with Terraform; reset via `destroy` / `apply`                           |
 | Workstation | Fedora laptop                                                                                                                      |
 | Purpose     | RHCE practice                                                                                                                      |
 
-Planned networks:
+Terraform labs:
+
+- [RHCE lab](terraform/rhce-lab/): configuration for an Ansible controller and four RHEL 9 nodes in VLAN 30
+- [RHCSA lab](terraform/rhcsa-lab/): the two-VM lab I used to prepare for the RHCSA exam, kept as an archive
+
+Networks (home and VLANs 10, 20 and 30 are in place; VLAN 50 and the services in VLANs 10 and 20 are planned):
 
 | Network         | VLAN | Subnet         | Purpose                                               |
 | --------------- | ---- | -------------- | ----------------------------------------------------- |
@@ -70,7 +75,7 @@ Planned networks:
 
 - [ ] RHCE exam passed
 - [X] VMs provisioned with Terraform (Proxmox provider + cloud-init)
-- [ ] Red Hat lab in VLAN 30: Ansible controller and four RHEL servers
+- [X] Red Hat lab in VLAN 30: Ansible controller and four RHEL servers
 - [ ] Configuration managed with Ansible roles
 - [ ] Services run as Podman containers managed by systemd (Quadlet)
 
@@ -93,9 +98,11 @@ Planned networks:
 | 2026-11 | RHEL 9.9 VMs (`servera`, `serverb`) for RHCSA practice                     |
 | 2026-11 | Repository created: roadmap and architecture                                    |
 | 2026-11 | Proxmox host hardware documented in `hardware.md`                             |
-| 2026-12 | Lab VMs defined in Terraform (`terraform/proxmox-lab/`)                       |
+| 2026-12 | Lab VMs defined in Terraform (`terraform/rhcsa-lab/`)                         |
 | 2026-12 | RHCSA (EX200) exam passed                                                       |
 | 2026-12 | VM disks moved to an HDD ZFS mirror; live disk removal tested, VMs kept running |
 | 2026-12 | Second Proxmox VE host set up as the backup node                                |
 | 2026-12 | OPNsense firewall VM set up on Proxmox VE                                       |
 | 2026-12 | First VLAN created: VLAN 30 for the Red Hat machines used for Ansible practice  |
+| 2026-12 | RHCE lab deployed in VLAN 30; OPNsense blocks access to other private networks  |
+| 2026-12 | VLAN 10 and VLAN 20 created, no machines in them yet                            |
