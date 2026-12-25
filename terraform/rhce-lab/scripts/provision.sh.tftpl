@@ -1,0 +1,63 @@
+#!/bin/bash
+# First-boot preparation of an RHCE lab VM (rendered by Terraform, run as root).
+# Leaves package repositories, Ansible, the automation account and SSH keys between
+# the machines untouched: configuring them is part of the practice. Safe to re-run.
+set -euo pipefail
+
+echo "==> Waiting for cloud-init to finish first boot"
+timeout 600 cloud-init status --wait >/dev/null 2>&1 || echo "WARNING: cloud-init did not finish cleanly: $(cloud-init status 2>&1 | tr '\n' ' ')"
+
+# --- 1. Documentation: cloud images set tsflags=nodocs, which strips man pages ---
+# Affects packages installed from now on; the ones already in the image stay as they are.
+echo "==> Enabling documentation install (removing tsflags=nodocs)"
+sed -i '/^[[:space:]]*tsflags[[:space:]]*=.*nodocs/d' /etc/dnf/dnf.conf
+
+# --- 2. Name resolution between the lab machines ---
+# The block between the markers is removed and written again, so re-runs
+# neither duplicate entries nor keep outdated addresses.
+echo "==> Writing lab machines to /etc/hosts"
+sed -i '/^# BEGIN lab machines$/,/^# END lab machines$/d' /etc/hosts
+cat >> /etc/hosts <<'EOF'
+# BEGIN lab machines
+%{ for name, ip in hosts ~}
+${ip} ${name}.${domain} ${name}
+%{ endfor ~}
+# END lab machines
+EOF
+
+# --- 3. Accounts ---
+echo "==> Setting passwords and wheel membership"
+chpasswd <<'EOF'
+root:${root_password}
+${user}:${user_password}
+EOF
+usermod -aG wheel ${user}
+
+# --- 4. sshd: password login for regular users, key only for root ---
+# sshd uses the first value it finds and reads the drop-ins in alphabetical order,
+# so 00- takes precedence over the cloud image's 50-cloud-init.conf.
+echo "==> Configuring sshd"
+cat > /etc/ssh/sshd_config.d/00-lab.conf <<'EOF'
+PasswordAuthentication yes
+PermitRootLogin prohibit-password
+EOF
+chmod 600 /etc/ssh/sshd_config.d/00-lab.conf
+# cloud-init installs a "Please login as the user..." stub key for root; a regular install has none.
+if grep -qs 'Please login as' /root/.ssh/authorized_keys; then
+  rm -f /root/.ssh/authorized_keys
+fi
+# On separate lines, so that an invalid configuration stops the script.
+sshd -t
+systemctl restart sshd
+
+# --- 5. cloud-init has done its job ---
+# Disabled so that later boots do not overwrite practice changes
+# such as /etc/hosts, the hostname or network settings.
+touch /etc/cloud/cloud-init.disabled
+
+# --- 6. sudo asks for a password ---
+# Last step, as this run may depend on the NOPASSWD rule. From now on sudo uses
+# the wheel group and the user's password, as on a fresh RHEL install.
+rm -f /etc/sudoers.d/90-cloud-init-users
+
+echo "==> Done"
