@@ -12,15 +12,17 @@ The diagram shows the target architecture, which I build step by step (see [Road
 
 ![Homelab target architecture with build status](docs/diagrams/homelab.png)
 
-As of December 2026 the lab is moving off a single flat network: an OPNsense VM and VLANs 10, 20 and 30 are in place, but there is no managed switch yet. Only VLAN 30 has machines in it so far. What runs today:
+As of December 2026 the lab is moving off a single flat network: an OPNsense VM, a managed switch and VLANs 10, 20 and 30 are in place. Only VLAN 30 has machines in it so far. What runs today:
 
 | Component   | Details                                                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Hypervisor  | Proxmox VE on a repurposed desktop                                                                                                 |
+| Hypervisor  | Proxmox VE on a repurposed desktop ([hardware spec](hardware.md))                                                                  |
 | Backup node | Second Proxmox VE host, no VMs yet                                                                                                 |
+| Firewall    | OPNsense VM: gateway, firewall and DNS for VLANs 10, 20 and 30                                                                     |
+| Switch      | Cisco Catalyst 2960-C; VLAN trunks to both Proxmox hosts, 100 Mb/s to the backup node                                              |
 | Storage     | VM disks on an HDD ZFS mirror                                                                                                      |
 | Lab VMs     | Ansible controller and four RHEL 9 nodes in VLAN 30, built with Terraform; reset via `destroy` / `apply`                           |
-| Workstation | Fedora laptop                                                                                                                      |
+| Workstation | Fedora laptop, connected over Wi-Fi                                                                                                |
 | Purpose     | RHCE practice                                                                                                                      |
 
 Terraform labs:
@@ -28,7 +30,9 @@ Terraform labs:
 - [RHCE lab](terraform/rhce-lab/): configuration for an Ansible controller and four RHEL 9 nodes in VLAN 30
 - [RHCSA lab](terraform/rhcsa-lab/): the two-VM lab I used to prepare for the RHCSA exam, kept as an archive
 
-Networks (home and VLANs 10, 20 and 30 are in place; VLAN 50 and the services in VLANs 10 and 20 are planned):
+I keep short notes from the work, including the problems I run into, in the [journal](docs/journal/).
+
+Networks (home and VLANs 10, 20 and 30 are in place; VLAN 50 is configured on the switch but not used yet; the services in VLANs 10, 20 and 50 are planned):
 
 | Network         | VLAN | Subnet         | Purpose                                               |
 | --------------- | ---- | -------------- | ----------------------------------------------------- |
@@ -62,8 +66,9 @@ Networks (home and VLANs 10, 20 and 30 are in place; VLAN 50 and the services in
 
 **2. Network and Proxmox redesign**
 
-- [ ] Managed switch with VLAN trunks to both Proxmox nodes
-- [ ] OPNsense as gateway and firewall; all VM traffic filtered by policy
+- [X] Managed switch with VLAN trunks to both Proxmox nodes
+- [X] OPNsense as gateway and firewall for VLANs 10, 20 and 30
+- [ ] All VM traffic filtered by policy, including VLAN 50
 - [ ] Windows Server domain controller with internal DNS (VLAN 10)
 - [ ] Monitoring (Zabbix, Grafana)
 - [ ] Self-hosted services (Gitea, Nextcloud)
@@ -106,3 +111,4 @@ Networks (home and VLANs 10, 20 and 30 are in place; VLAN 50 and the services in
 | 2026-12 | First VLAN created: VLAN 30 for the Red Hat machines used for Ansible practice  |
 | 2026-12 | RHCE lab deployed in VLAN 30; OPNsense blocks access to other private networks  |
 | 2026-12 | VLAN 10 and VLAN 20 created, no machines in them yet                            |
+| 2026-12 | Managed switch configured with VLANs and trunks to both Proxmox hosts           |
