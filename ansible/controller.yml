@@ -1,0 +1,36 @@
+# In progress
+
+---
+  - name: ansbile-controller configuration
+    hosts: controller
+    become: true
+    tasks:
+      - name: Create /mnt/rhel folder
+        ansible.builtin.file:
+          path: /var/www/html/rhel9
+          state: directory
+          mode: "0755"
+      - name: Attach DVD ISO to /var/www/html/rhel9 mountpoint
+        ansible.posix.mount:
+          src: /dev/sr0
+          path: /var/www/html/rhel9
+          opts: ro,nofail
+          fstype: iso9660
+          state: mounted
+      - name: Add BaseOS repo in single file (1/2)
+        ansible.builtin.yum_repository:
+          name: BaseOS
+          description: RHCE BASEOS DVD ISO
+          file: rhce
+          baseurl: file:///var/www/html/rhel9/BaseOS
+          gpgcheck: false
+          enabled: true
+      - name: Add AppStream repo in single file (2/2)
+        ansible.builtin.yum_repository:
+          name: AppStream
+          description: RHCE APPSTREAM ISO DVD
+          file: rhce
+          baseurl: file:///var/www/html/rhel9/AppStream
+          gpgcheck: false
+          enabled: true
+
