@@ -7,7 +7,7 @@ variable "templates" {
 }
 
 variable "vms" {
-  description = "Lab VMs. disks maps interface => size in GB (scsi0 is the OS disk)"
+  description = "Lab VMs. disks maps interface => size in GB (scsi0 is the OS disk); dvd attaches iso_file"
   type = map(object({
     vm_id  = number
     node   = string
@@ -15,6 +15,7 @@ variable "vms" {
     cores  = number
     memory = number
     disks  = map(number)
+    dvd    = optional(bool, false)
   }))
   default = {
     ansible-controller = {
@@ -24,6 +25,7 @@ variable "vms" {
       cores  = 2
       memory = 4096
       disks  = { scsi0 = 20 }
+      dvd    = true
     }
     servera = {
       vm_id  = 220
@@ -85,9 +87,9 @@ variable "domain" {
 }
 
 variable "iso_file" {
-  description = "Optional ISO image attached to every VM, e.g. \"local:iso/<file>.iso\"; null means no DVD drive"
+  description = "RHEL DVD image attached to the VMs with dvd = true"
   type        = string
-  default     = null
+  default     = "local:iso/rhel-9.9-x86_64-dvd.iso"
 }
 
 variable "ssh_public_keys" {

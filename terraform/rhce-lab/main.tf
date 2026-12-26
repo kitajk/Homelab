@@ -54,11 +54,12 @@ resource "proxmox_virtual_environment_vm" "lab" {
 
   boot_order = ["scsi0"]
 
-  # Optional DVD drive: the block is only generated when iso_file is set.
+  # RHEL DVD, only on machines with dvd = true. q35 supports just ide0 and ide2,
+  # and ide2 is the default place for the cloud-init drive.
   dynamic "cdrom" {
-    for_each = var.iso_file == null ? [] : [var.iso_file]
+    for_each = each.value.dvd ? [var.iso_file] : []
     content {
-      interface = "ide3"
+      interface = "ide0"
       file_id   = cdrom.value
     }
   }
